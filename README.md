@@ -1,5 +1,9 @@
 # shin
 
+<img width="682" height="1023" alt="5896ac5c5a48a77c81c5ee88796785d2" src="https://github.com/user-attachments/assets/fa10d219-927c-4054-afd2-6801cf386882" />
+
+
+
 A small web dashboard, written in Go, for browsing and organizing the files in one folder.
 Standard library only: no dependencies to download.
 
