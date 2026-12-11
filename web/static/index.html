@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>shin</title>
+  <!-- Applies a saved light/dark choice before the first paint (a file, because inline scripts are blocked by the page's security policy). -->
+  <script src="/js/boot.js"></script>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body id="top">
+  <a class="skip" href="#files">Skip to files</a>
+
+  <header class="nav">
+    <a class="wordmark" href="#top">
+      <svg class="asterisk" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+      shin
+    </a>
+    <div class="nav-right">
+      <button class="search-trigger" id="palette-open" type="button" aria-haspopup="dialog">
+        <span>Search files</span><kbd>Ctrl K</kbd>
+      </button>
+      <button class="btn btn--ghost" id="menu-open" type="button" aria-haspopup="dialog">Menu</button>
+    </div>
+  </header>
+
+  <!-- ===== Hero: where you are ===== -->
+  <section class="hero" aria-labelledby="hero-title">
+    <p class="label">Shared folder</p>
+    <h1 class="hero-title" id="hero-title">Everything in <em>Home</em></h1>
+    <p class="hero-meta" id="hero-meta"></p>
+    <p class="hero-hint"><kbd>Ctrl K</kbd> to search files and the web <span aria-hidden="true">&middot;</span> <kbd>&larr;</kbd> <kbd>&rarr;</kbd> to browse a preview <span aria-hidden="true">&middot;</span> <a href="#files">Scroll &darr;</a></p>
+  </section>
+
+  <main>
+    <!-- ===== Start: web search, links, folders, recent files, watch later. Shown at Home only. ===== -->
+    <section class="section" id="start" aria-labelledby="start-h" hidden>
+      <div class="section-head">
+        <h2 class="label" id="start-h">Start</h2>
+        <button class="btn btn--ghost" id="start-edit" type="button">Edit links</button>
+      </div>
+
+      <form id="web-form" class="web-form" role="search">
+        <input id="web-input" class="web-input" type="text" autocomplete="off" spellcheck="false"
+               placeholder="Search Google, try &quot;yt lofi&quot;, or paste a link" aria-label="Search the web">
+        <button class="btn btn--primary" type="submit">Go</button>
+      </form>
+
+      <ul id="quick-links" class="link-grid"></ul>
+      <form id="link-form" class="inline-form" hidden>
+        <input id="link-title" class="text-input" type="text" placeholder="Title" aria-label="Link title" maxlength="80" required>
+        <input id="link-url" class="text-input" type="text" placeholder="https://example.com" aria-label="Link address" required>
+        <button class="btn" type="submit">Add link</button>
+      </form>
+
+      <div class="home-cols">
+        <div><p class="label">Folders</p><ul id="home-folders" class="plain-list"></ul></div>
+        <div><p class="label">Changed recently</p><ul id="home-recent" class="plain-list"></ul></div>
+      </div>
+
+      <!-- Projects: your GitHub repositories and the git projects found on disk. -->
+      <div class="block" id="projects">
+        <div class="block-head">
+          <p class="label">Projects</p>
+          <form id="gh-form" class="inline-form">
+            <input id="gh-user" class="text-input" type="text" placeholder="GitHub username" aria-label="GitHub username" maxlength="39" spellcheck="false" autocomplete="off">
+            <button class="btn" type="submit">Save</button>
+          </form>
+        </div>
+        <p id="gh-msg" class="status" role="status"></p>
+        <ul id="project-list" class="project-grid"></ul>
+        <button id="project-more" class="btn btn--ghost" type="button" hidden>Show all</button>
+      </div>
+
+      <!-- Insight: machine learning on your own code. -->
+      <div class="block" id="insight">
+        <div class="block-head">
+          <p class="label">Insight &middot; learned from your code</p>
+          <button id="insight-run" class="btn btn--primary" type="button">Analyze my code</button>
+        </div>
+        <p class="hint">Reads the source files of every git project in this folder, then asks: what words make each project distinctive, which projects resemble each other, and can a model tell which project a file came from? It tests that on files it never saw. Nothing leaves your computer.</p>
+        <div id="insight-progress"></div>
+        <p id="insight-msg" class="status" role="status"></p>
+        <div id="insight-out"></div>
+      </div>
+
+      <div class="watch" id="watch">
+        <div class="watch-player" id="watch-player"></div>
+        <div class="watch-side">
+          <p class="label">Watch later</p>
+          <form id="watch-add" class="inline-form">
+            <input id="watch-url" class="text-input" type="text" placeholder="Paste a YouTube link" aria-label="YouTube link">
+            <button class="btn" type="submit">Add</button>
+          </form>
+          <form id="watch-search" class="inline-form" hidden>
+            <input id="watch-q" class="text-input" type="text" placeholder="Search YouTube" aria-label="Search YouTube">
+            <button class="btn" type="submit">Search</button>
+          </form>
+          <p id="watch-nokey" class="hint">To search YouTube here, start shin with <code>SHIN_YOUTUBE_KEY</code> set to your API key.</p>
+          <p id="watch-msg" class="status" role="status"></p>
+          <ul id="watch-results" class="watch-list"></ul>
+          <ul id="watch-queue" class="watch-list"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Files ===== -->
+    <section class="section" id="files" aria-labelledby="files-h">
+      <div class="section-head">
+        <h2 class="label" id="files-h">Files</h2>
+        <span id="live" class="live" hidden title="This list updates by itself">Live</span>
+        <nav id="breadcrumbs" class="crumbs" aria-label="Folder path"></nav>
+      </div>
+
+      <div class="toolbar">
+        <div id="chips" class="chips" role="group" aria-label="Filter by type"></div>
+        <div class="controls">
+          <select id="sort" class="select" aria-label="Sort files">
+            <option value="name-asc">Name A&ndash;Z</option>
+            <option value="name-desc">Name Z&ndash;A</option>
+            <option value="newest">Newest first</option>
+            <option value="oldest">Oldest first</option>
+            <option value="largest">Largest first</option>
+            <option value="smallest">Smallest first</option>
+          </select>
+          <div class="seg" role="group" aria-label="View">
+            <button type="button" data-view="text" aria-pressed="true">Text</button>
+            <button type="button" data-view="image" aria-pressed="false">Image</button>
+          </div>
+          <button class="btn" id="newfolder-btn" type="button">New folder</button>
+          <button class="btn btn--primary" id="organize-btn" type="button">Organize</button>
+        </div>
+      </div>
+
+      <p id="status" class="status" role="status"></p>
+      <div id="listing"></div>
+    </section>
+
+    <!-- ===== Overview ===== -->
+    <section class="section" id="overview" aria-labelledby="overview-h">
+      <h2 class="label" id="overview-h">Overview</h2>
+      <p class="statement" id="overview-title"></p>
+      <ul id="categories" class="bars"></ul>
+    </section>
+
+    <!-- ===== Largest files ===== -->
+    <section class="section" id="largest" aria-labelledby="largest-h">
+      <h2 class="label" id="largest-h">Largest files</h2>
+      <ol id="largest-list" class="largest"></ol>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span class="wordmark wordmark--static">
+      <svg class="asterisk" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+      shin
+    </span>
+    <span class="muted">Your files stay on your computer.</span>
+    <a class="btn btn--ghost" href="#top">Back to top &uarr;</a>
+  </footer>
+
+  <!-- ===== Overlays ===== -->
+
+  <!-- File viewer: opens when you click a file name. Arrow keys move between files, Esc closes. -->
+  <dialog id="viewer" class="viewer" aria-label="File preview">
+    <header class="viewer-bar">
+      <div class="viewer-heading">
+        <p class="label" id="viewer-count"></p>
+        <h3 id="viewer-title"></h3>
+      </div>
+      <div class="viewer-actions">
+        <button id="viewer-mode" class="btn" type="button" hidden>View source</button>
+        <button id="viewer-similar" class="btn" type="button" hidden>Similar files</button>
+        <a id="viewer-open" class="btn" target="_blank" rel="noopener">Open</a>
+        <a id="viewer-download" class="btn">Download</a>
+        <button id="viewer-close" class="btn btn--primary" type="button">Close</button>
+      </div>
+    </header>
+    <div id="viewer-stage" class="viewer-stage"></div>
+    <dl id="viewer-info" class="viewer-info" aria-label="File details"></dl>
+    <div id="viewer-related" class="viewer-related"></div>
+    <button id="viewer-prev" class="viewer-nav viewer-prev" type="button" aria-label="Previous file">&#8249;</button>
+    <button id="viewer-next" class="viewer-nav viewer-next" type="button" aria-label="Next file">&#8250;</button>
+  </dialog>
+
+  <!-- Name prompt, used for "Rename" and "New folder". -->
+  <dialog id="name-dialog" class="modal" aria-labelledby="name-title">
+    <form id="name-form" method="dialog">
+      <h3 id="name-title"></h3>
+      <input id="name-input" class="text-input" type="text" autocomplete="off" spellcheck="false" aria-label="Name" required>
+      <div class="dialog-actions">
+        <button id="name-cancel" class="btn" type="button">Cancel</button>
+        <button id="name-confirm" class="btn btn--primary" type="submit">OK</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Web shortcuts editor. -->
+  <dialog id="shortcuts-dialog" class="modal modal--wide" aria-labelledby="shortcuts-title">
+    <form id="shortcuts-form" method="dialog">
+      <h3 id="shortcuts-title">Web shortcuts</h3>
+      <p class="hint">Type a prefix and a search in the Ctrl+K box or the Start page, for example <code>yt lofi</code>. Use <code>%s</code> where the search text goes.</p>
+      <ul id="shortcuts-rows" class="shortcut-rows"></ul>
+      <p id="shortcuts-error" class="status error" role="alert"></p>
+      <div class="dialog-actions">
+        <button id="shortcuts-add" class="btn" type="button">Add shortcut</button>
+        <button id="shortcuts-cancel" class="btn" type="button">Cancel</button>
+        <button class="btn btn--primary" type="submit">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Duplicate finder. -->
+  <dialog id="dupes-dialog" class="modal modal--wide" aria-labelledby="dupes-title">
+    <h3 id="dupes-title">Find duplicates</h3>
+    <p class="hint">Scanning <span id="dupes-scope"></span>. Files are compared by content, not by name.</p>
+    <div id="dupes-body" class="dupes-body"></div>
+    <div class="dialog-actions"><button id="dupes-close" class="btn btn--primary" type="button">Close</button></div>
+  </dialog>
+
+  <!-- History: every change, with Undo. -->
+  <dialog id="history-dialog" class="modal modal--wide" aria-labelledby="history-title">
+    <h3 id="history-title">History</h3>
+    <ul id="history-list" class="history-list"></ul>
+    <div class="dialog-actions"><button id="history-close" class="btn btn--primary" type="button">Close</button></div>
+  </dialog>
+
+  <!-- Command palette: search files and run commands. -->
+  <dialog id="palette" class="palette" aria-label="Command palette">
+    <input id="palette-input" class="palette-input" type="text" placeholder="Search files, or type a command" autocomplete="off" spellcheck="false" aria-label="Search files or run a command" aria-controls="palette-list">
+    <ul id="palette-list" class="palette-list" role="listbox"></ul>
+    <p class="palette-foot"><kbd>&uarr;</kbd><kbd>&darr;</kbd> move <kbd>Enter</kbd> select <kbd>Esc</kbd> close</p>
+  </dialog>
+
+  <!-- Full-screen menu. -->
+  <dialog id="menu" class="overlay" aria-label="Menu">
+    <div class="overlay-top">
+      <span class="label">Menu</span>
+      <button id="menu-close" class="btn btn--ghost" type="button">Close &times;</button>
+    </div>
+    <nav class="menu-links" aria-label="Sections">
+      <a href="#top">Home</a>
+      <a href="#files">Files</a>
+      <a href="#overview">Overview</a>
+      <a href="#largest">Largest</a>
+      <button id="dupes-open" class="menu-link-btn" type="button">Duplicates</button>
+      <button id="history-open" class="menu-link-btn" type="button">History</button>
+      <button id="shortcuts-open" class="menu-link-btn" type="button">Shortcuts</button>
+    </nav>
+    <div class="menu-cols">
+      <div>
+        <p class="label">Folders</p>
+        <ul id="menu-folders" class="menu-folders"></ul>
+      </div>
+      <div>
+        <p class="label">Appearance</p>
+        <div class="switch-row">
+          <span id="dark-label">Dark mode</span>
+          <button class="switch" type="button" role="switch" aria-checked="false" aria-labelledby="dark-label" data-theme-switch></button>
+        </div>
+        <p class="label keys-label">Keyboard</p>
+        <dl class="keys">
+          <div><dt><kbd>Ctrl K</kbd> or <kbd>/</kbd></dt><dd>Search and commands</dd></div>
+          <div><dt><kbd>J</kbd> <kbd>K</kbd></dt><dd>Move through the file list</dd></div>
+          <div><dt><kbd>Space</kbd></dt><dd>Quick Look: preview the highlighted file, press again to close</dd></div>
+          <div><dt><kbd>R</kbd> <kbd>Del</kbd></dt><dd>Rename / move to trash (Undo is always there)</dd></div>
+          <div><dt><kbd>&larr;</kbd> <kbd>&rarr;</kbd></dt><dd>Previous / next file in a preview</dd></div>
+          <div><dt><kbd>Esc</kbd></dt><dd>Close anything open</dd></div>
+        </dl>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="organize-dialog" class="modal">
+    <h3>Organize this folder?</h3>
+    <p id="organize-summary"></p>
+    <ul id="organize-moves" class="moves"></ul>
+    <p class="hint">Files are moved into category folders. Nothing is deleted or overwritten.</p>
+    <div class="dialog-actions">
+      <button id="organize-cancel" class="btn" type="button">Cancel</button>
+      <button id="organize-confirm" class="btn btn--primary" type="button">Move files</button>
+    </div>
+  </dialog>
+
+  <script src="/js/main.js" type="module"></script>
+</body>
+</html>
